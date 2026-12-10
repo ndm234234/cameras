@@ -333,29 +333,98 @@
             color: #bbdbff;
         }
 
+        .mobile-header {
+            display: none;
+        }
+
         @media (max-width: 960px), (hover: none) and (pointer: coarse) and (max-width: 1024px) {
             body {
-                padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+                padding: calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+            }
+
+            .mobile-header {
+                max-width: 640px;
+                margin: 0 auto 18px;
+                padding: 4px 4px 14px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+
+            .mobile-header-title {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 1.15rem;
+                font-weight: 700;
+                letter-spacing: -0.01em;
+                color: #f8fafc;
+            }
+
+            .mobile-header-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #6effb0;
+                box-shadow: 0 0 10px rgba(110, 255, 176, 0.75);
+                flex-shrink: 0;
+            }
+
+            .mobile-header-count {
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: #93c5fd;
+                background: rgba(59, 130, 246, 0.14);
+                border: 1px solid rgba(96, 165, 250, 0.25);
+                padding: 5px 11px;
+                border-radius: 999px;
             }
 
             .camera-grid {
+                max-width: 640px;
                 grid-template-columns: 1fr;
-                gap: 14px;
+                gap: 20px;
+            }
+
+            .camera-card {
+                border-radius: 16px;
+                background: linear-gradient(180deg, rgba(17, 25, 43, 0.92), rgba(10, 15, 28, 0.96));
+                border: 1px solid rgba(148, 163, 184, 0.18);
+                box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
             }
 
             .cam-info {
-                padding: 12px 14px;
+                padding: 14px 16px;
+                background: linear-gradient(to top, rgba(6, 10, 20, 0.9), rgba(15, 23, 42, 0.45));
             }
 
             .cam-title {
-                font-size: 0.95rem;
+                font-size: 1rem;
+                letter-spacing: 0.01em;
+            }
+
+            .fullscreen-badge {
+                padding: 6px 11px;
+                font-size: 0.72rem;
+                background: rgba(59, 130, 246, 0.14);
+                border: 1px solid rgba(147, 197, 253, 0.22);
+                color: #cfe4ff;
+            }
+
+            .video-status {
+                bottom: 12px;
+                left: 12px;
+                padding: 4px 10px;
+                font-size: 0.72rem;
+                border: 1px solid rgba(255, 255, 255, 0.1);
             }
         }
 
         @media (max-width: 960px), (hover: none) and (pointer: coarse) {
             .fullscreen-exit-btn {
-                top: max(16px, calc(env(safe-area-inset-top) + 8px));
-                right: max(16px, calc(env(safe-area-inset-right) + 8px));
+                top: calc(16px + env(safe-area-inset-top));
+                right: calc(16px + env(safe-area-inset-right));
                 width: 60px;
                 height: 60px;
                 background: rgba(15, 23, 42, 0.8);
@@ -370,28 +439,39 @@
                 }
 
             .fullscreen-title {
-                top: max(16px, calc(env(safe-area-inset-top) + 8px));
-                left: max(16px, calc(env(safe-area-inset-left) + 8px));
+                top: calc(22px + env(safe-area-inset-top));
+                left: calc(16px + env(safe-area-inset-left));
                 max-width: calc(100vw - 116px);
-                font-size: 0.85rem;
-                padding: 8px 14px;
+                font-size: 0.9rem;
+                padding: 10px 16px;
+                background: rgba(15, 23, 42, 0.72);
+                border: 1px solid rgba(255, 255, 255, 0.14);
             }
 
             .fullscreen-statusbar {
-                bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
-                left: max(16px, calc(env(safe-area-inset-left) + 8px));
-                gap: 8px;
+                bottom: calc(20px + env(safe-area-inset-bottom));
+                left: calc(16px + env(safe-area-inset-left));
+                gap: 10px;
             }
 
             .fullscreen-statusbar .video-status {
                 font-size: 0.85rem;
-                padding: 6px 12px;
+                padding: 7px 14px;
+                background: rgba(15, 23, 42, 0.72);
+                border: 1px solid rgba(255, 255, 255, 0.14);
             }
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
 </head>
 <body>
+    <header class="mobile-header">
+        <div class="mobile-header-title">
+            <span class="mobile-header-dot" aria-hidden="true"></span>
+            <span>CityBay · Камеры</span>
+        </div>
+        <span class="mobile-header-count" id="mobileCamCount">14 камер</span>
+    </header>
     <div class="camera-grid" id="cameraGrid"></div>
 
 <script>
@@ -1247,7 +1327,12 @@
         const camTitle = getCameraTitle(streamUrl);
         titleSpan.innerText = camTitle;
         
+        const expandBadge = document.createElement('span');
+        expandBadge.className = 'fullscreen-badge';
+        expandBadge.innerText = 'Открыть';
+
         camInfo.appendChild(titleSpan);
+        camInfo.appendChild(expandBadge);
         card.appendChild(videoWrapper);
         card.appendChild(camInfo);
         
@@ -1272,6 +1357,9 @@
         cameraControllers.length = 0;
         activeStarts.clear();
         pendingQueue.length = 0;
+
+        const countEl = document.getElementById('mobileCamCount');
+        if (countEl) countEl.textContent = `${STREAMS.length} камер`;
 
         grid.innerHTML = '';
         STREAMS.forEach((url, i) => {
