@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>CityBay · Камеры</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234c9aff'%3E%3Cpath d='M18 10.5v-3c0-.83-.67-1.5-1.5-1.5h-11c-.83 0-1.5.67-1.5 1.5v9c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-3l4 4v-10l-4 4zM6.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5z'/%3E%3C/svg%3E">
+    <!-- Запасная PNG иконка CCTV камеры -->
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAo0lEQVQ4T2NkoBAwUqlQmEnM+NF7Etu5KkP9u4j8vXdjMQMMPyj0gGkYmFmZgFYw4rMcJQH+/8eznkL/MzHj8AADAwMjhX7g+M/w//9/pj9//jAyMjJiiAHjf/78gdoAx2D8gUG8/HA7sDEYf2CYYcP/Fzn+Hz0ekPVHjx7BNPz58wfM/v//P9lOoDgNk3ABmB0guwFmBoBFYdKUHc1UAM/eN5kS0ev9AAAAAElFTkSuQmCC">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            color-scheme: dark;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 150, 255, 0.3) #05080f;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #05080f;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 150, 255, 0.28);
+            border-radius: 999px;
+            border: 2px solid #05080f;
+            transition: background 0.2s ease;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 150, 255, 0.55);
+        }
+
+        ::-webkit-scrollbar-thumb:active {
+            background: rgba(100, 150, 255, 0.75);
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 20%, #0a0f1a, #05080f);
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .camera-grid {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 24px;
+        }
+
+        .camera-card {
+            background: rgba(12, 18, 32, 0.8);
+            backdrop-filter: blur(6px);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: transform 0.2s ease, box-shadow 0.2s, border-color 0.2s;
+            cursor: pointer;
+        }
+
+            .camera-card:hover {
+                transform: translateY(-5px);
+                background: rgba(22, 32, 55, 0.92);
+                box-shadow: 0 28px 44px -18px black;
+                border-color: rgba(100, 150, 255, 0.4);
+            }
+
+        .video-wrapper {
+            position: relative;
+            background: #000;
+            width: 100%;
+            padding-top: 56.25%;
+            overflow: hidden;
+        }
+
+        video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #010101;
+            pointer-events: auto;
+        }
+
+        .cam-info {
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.2));
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .cam-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #f0f5ff;
+        }
+
+        .fullscreen-badge {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 40px;
+            padding: 4px 10px;
+            font-size: 0.65rem;
+            font-weight: 500;
+            color: #bbdbff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .fullscreen-badge::after {
+                content: "⛶";
+                font-size: 0.9rem;
+            }
+
+        .video-status {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 0.65rem;
+            font-weight: 500;
+            font-family: monospace;
+            backdrop-filter: blur(4px);
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        .status-live {
+            color: #6effb0;
+            text-shadow: 0 0 2px #00aa55;
+        }
+
+        .status-buffering {
+            color: #ffd966;
+        }
+
+        .status-error {
+            color: #ff9f8e;
+        }
+
+        .loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 28px;
+            height: 28px;
+            margin: -14px 0 0 -14px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 0.85s linear infinite;
+            z-index: 10;
+            pointer-events: none;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Полноэкранный оверлей */
+        .fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .fullscreen-video-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .fullscreen-video {
+            position: relative;
+            width: 100%;
+            height: auto;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: default;
+            transform-origin: center center;
+        }
+
+            .fullscreen-video[data-zoomed="true"]:active {
+                cursor: grabbing;
+            }
+
+        .fullscreen-exit-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10001;
+            color: rgba(241, 245, 249, 0.9);
+            transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+        }
+
+            .fullscreen-exit-btn svg {
+                width: 18px;
+                height: 18px;
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+                pointer-events: none;
+            }
+
+            .fullscreen-exit-btn:hover {
+                background: rgba(239, 68, 68, 0.26);
+                border-color: rgba(248, 113, 113, 0.55);
+                box-shadow: 0 10px 28px rgba(239, 68, 68, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+                color: #ffffff;
+                transform: scale(1.06);
+            }
+
+                .fullscreen-exit-btn:hover svg {
+                    transform: rotate(90deg);
+                }
+
+            .fullscreen-exit-btn:active {
+                transform: scale(0.94);
+            }
+
+            .fullscreen-exit-btn:focus-visible {
+                outline: 2px solid rgba(100, 150, 255, 0.75);
+                outline-offset: 2px;
+            }
+
+        .fullscreen-title {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+            padding: 8px 16px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            z-index: 10001;
+            pointer-events: none;
+        }
+
+        .fullscreen-statusbar {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            display: flex;
+            gap: 12px;
+            z-index: 10001;
+            pointer-events: none;
+        }
+
+        .fullscreen-statusbar .video-status {
+            position: static;
+            bottom: auto;
+            left: auto;
+            font-size: 1rem;
+            padding: 7px 16px;
+            border-radius: 40px;
+            letter-spacing: 0.02em;
+        }
+
+        .video-zoom {
+            color: #bbdbff;
+        }
+
+        @media (max-width: 760px) {
+            .fullscreen-statusbar {
+                bottom: 16px;
+                left: 16px;
+                gap: 8px;
+            }
+
+            .fullscreen-statusbar .video-status {
+                font-size: 0.8rem;
+                padding: 5px 12px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .camera-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            body {
+                padding: 16px;
+            }
+
+            .fullscreen-exit-btn {
+                top: 12px;
+                right: 12px;
+                width: 38px;
+                height: 38px;
+            }
+
+                .fullscreen-exit-btn svg {
+                    width: 16px;
+                    height: 16px;
+                }
+
+            .fullscreen-title {
+                top: 12px;
+                left: 12px;
+                font-size: 0.75rem;
+                padding: 6px 12px;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
+</head>
+<body>
+    <div class="camera-grid" id="cameraGrid"></div>
+
+<script>
+    // ==================== ВСЕ ПОТОКИ (14 камер) ====================
+    const STREAMS = [
+        "https://rtsp2.videocam.online/live/CityBay.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay2.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay3.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay4.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay5.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay6.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay7.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay8.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay9.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay10.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay11.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay12.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay13.stream/playlist.m3u8",
+        "https://rtsp2.videocam.online/live/CityBay14.stream/playlist.m3u8"
+    ];
+
+    function getCameraTitle(url) {
+        const match = url.match(/CityBay(\d*)\.stream/);
+        if (match) {
+            const num = match[1];
+            return num ? `CityBay ${num}` : "CityBay 1";
+        }
+        return "Live Camera";
+    }
+
+    let currentFullscreenData = null;
+
+    // ==================== УПРАВЛЕНИЕ ПОТОКАМИ И ОЧЕРЕДЬЮ ====================
+    // Ограничиваем число одновременных стартов, чтобы не упираться в лимит соединений браузера (6 на хост в HTTP/1.1)
+    const MAX_CONCURRENT_STARTS = 3;
+    const START_SLOT_TIMEOUT_MS = 6000;
+    const OFFSCREEN_PAUSE_DELAY_MS = 4000;
+
+    const cameraControllers = [];
+    const activeStarts = new Set();
+    const pendingQueue = [];
+
+    function updateStatus(statusSpan, text, type = 'buffering') {
+        if (!statusSpan) return;
+        statusSpan.innerText = text;
+        statusSpan.classList.remove('status-live', 'status-buffering', 'status-error');
+        if (type === 'live') statusSpan.classList.add('status-live');
+        else if (type === 'error') statusSpan.classList.add('status-error');
+        else statusSpan.classList.add('status-buffering');
+    }
+
+    function releaseStartSlot(ctrl) {
+        if (ctrl.slotTimer) {
+            clearTimeout(ctrl.slotTimer);
+            ctrl.slotTimer = null;
+        }
+        if (activeStarts.delete(ctrl)) {
+            pumpStartQueue();
+        }
+    }
+
+    function enqueueStart(ctrl) {
+        if (!ctrl.shouldBeActive) return;
+        if (ctrl.state === 'starting' || ctrl.state === 'playing') return;
+        if (activeStarts.has(ctrl) || pendingQueue.includes(ctrl)) return;
+
+        ctrl.state = 'queued';
+        updateStatus(ctrl.statusSpan, "В очереди...", "buffering");
+        pendingQueue.push(ctrl);
+        pumpStartQueue();
+    }
+
+    function pumpStartQueue() {
+        while (activeStarts.size < MAX_CONCURRENT_STARTS && pendingQueue.length > 0) {
+            const ctrl = pendingQueue.shift();
+            if (!ctrl.shouldBeActive) {
+                ctrl.state = 'idle';
+                continue;
+            }
+            activeStarts.add(ctrl);
+            ctrl.startNow();
+        }
+    }
+
+    function syncAllCameras() {
+        const hidden = document.hidden;
+        for (const ctrl of cameraControllers) {
+            const inFullscreen = currentFullscreenData?.video === ctrl.video;
+            const otherInFullscreen = Boolean(currentFullscreenData) && !inFullscreen;
+            const wantActive = !hidden && !otherInFullscreen && (inFullscreen || ctrl.isVisible);
+            if (wantActive) {
+                ctrl.activate();
+            } else {
+                ctrl.deactivate(otherInFullscreen || hidden);
+            }
+        }
+    }
+
+    document.addEventListener('visibilitychange', syncAllCameras);
+
+    const cardObserver = typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                const ctrl = entry.target._cameraCtrl;
+                if (!ctrl) continue;
+                ctrl.isVisible = entry.isIntersecting;
+            }
+            syncAllCameras();
+        }, { rootMargin: '200px 0px', threshold: 0.01 })
+        : null;
+
+    function createCameraController(video, streamUrl, statusSpan, spinner) {
+        const ctrl = {
+            video,
+            streamUrl,
+            statusSpan,
+            spinner,
+            hls: null,
+            state: 'idle', // idle | queued | starting | playing | retrying
+            isVisible: !cardObserver,
+            shouldBeActive: false,
+            manifestReady: false,
+            retryCount: 0,
+            retryTimer: null,
+            offscreenTimer: null,
+            slotTimer: null,
+            mediaErrorTimes: [],
+            nativeHandlers: null,
+
+            showSpinner(show) {
+                if (this.spinner) this.spinner.style.display = show ? 'block' : 'none';
+            },
+
+            clearRetryTimer() {
+                if (this.retryTimer) {
+                    clearTimeout(this.retryTimer);
+                    this.retryTimer = null;
+                }
+            },
+
+            clearOffscreenTimer() {
+                if (this.offscreenTimer) {
+                    clearTimeout(this.offscreenTimer);
+                    this.offscreenTimer = null;
+                }
+            },
+
+            destroyStream() {
+                this.clearRetryTimer();
+                if (this.hls) {
+                    try { this.hls.destroy(); } catch (e) {}
+                    this.hls = null;
+                }
+                if (this.nativeHandlers) {
+                    this.video.removeEventListener('loadedmetadata', this.nativeHandlers.onLoaded);
+                    this.video.removeEventListener('error', this.nativeHandlers.onError);
+                    this.nativeHandlers = null;
+                }
+                this.video.pause();
+                this.video.removeAttribute('src');
+                try { this.video.load(); } catch (e) {}
+                this.manifestReady = false;
+                this.showSpinner(false);
+            },
+
+            activate() {
+                this.clearOffscreenTimer();
+                this.shouldBeActive = true;
+                if (this.state === 'idle') {
+                    enqueueStart(this);
+                }
+            },
+
+            deactivate(immediate = false) {
+                this.shouldBeActive = false;
+                const qIdx = pendingQueue.indexOf(this);
+                if (qIdx !== -1) pendingQueue.splice(qIdx, 1);
+                releaseStartSlot(this);
+                this.clearRetryTimer();
+
+                const stopNow = () => {
+                    this.offscreenTimer = null;
+                    if (this.shouldBeActive) return;
+                    this.destroyStream();
+                    this.state = 'idle';
+                    updateStatus(this.statusSpan, "Пауза", "buffering");
+                };
+
+                if (immediate) {
+                    this.clearOffscreenTimer();
+                    stopNow();
+                } else if (!this.offscreenTimer && this.state !== 'idle') {
+                    this.offscreenTimer = setTimeout(stopNow, OFFSCREEN_PAUSE_DELAY_MS);
+                }
+            },
+
+            async safePlay() {
+                if (!this.shouldBeActive) return false;
+                this.video.muted = true;
+                try {
+                    await this.video.play();
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            },
+
+            scheduleRetry(label = "Переподключение") {
+                releaseStartSlot(this);
+                this.destroyStream();
+                if (!this.shouldBeActive) {
+                    this.state = 'idle';
+                    return;
+                }
+                this.state = 'retrying';
+                const baseDelay = Math.min(15000, 1500 * Math.pow(1.6, this.retryCount));
+                const delay = baseDelay + Math.random() * 1000;
+                this.retryCount++;
+                updateStatus(this.statusSpan, `${label} (${Math.ceil(delay / 1000)}с)`, "error");
+                this.clearRetryTimer();
+                this.retryTimer = setTimeout(() => {
+                    this.retryTimer = null;
+                    if (this.shouldBeActive) {
+                        this.state = 'idle';
+                        enqueueStart(this);
+                    }
+                }, delay);
+            },
+
+            startNow() {
+                if (!this.shouldBeActive) {
+                    this.state = 'idle';
+                    releaseStartSlot(this);
+                    return;
+                }
+                this.destroyStream();
+                this.state = 'starting';
+                this.showSpinner(true);
+                updateStatus(this.statusSpan, "Подключение...", "buffering");
+
+                // Гарантируем освобождение слота старта, даже если поток завис
+                this.slotTimer = setTimeout(() => {
+                    releaseStartSlot(this);
+                }, START_SLOT_TIMEOUT_MS);
+
+                if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+                    const hls = new Hls({
+                        debug: false,
+                        enableWorker: true,
+                        lowLatencyMode: false,
+                        maxBufferLength: 12,
+                        maxMaxBufferLength: 24,
+                        backBufferLength: 5,
+                        liveSyncDurationCount: 3,
+                        manifestLoadingTimeOut: 20000,
+                        manifestLoadingMaxRetry: 4,
+                        manifestLoadingRetryDelay: 1500,
+                        levelLoadingTimeOut: 15000,
+                        levelLoadingMaxRetry: 4,
+                        levelLoadingRetryDelay: 1500,
+                        fragLoadingTimeOut: 20000,
+                        fragLoadingMaxRetry: 6,
+                        fragLoadingRetryDelay: 1500,
+                    });
+                    this.hls = hls;
+
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        if (this.hls !== hls || !this.shouldBeActive) return;
+                        this.manifestReady = true;
+                        this.safePlay();
+                    });
+
+                    hls.on(Hls.Events.FRAG_LOADED, () => {
+                        if (this.hls !== hls) return;
+                        releaseStartSlot(this);
+                    });
+
+                    hls.on(Hls.Events.ERROR, (event, data) => {
+                        if (this.hls !== hls || !this.shouldBeActive) return;
+                        if (!data.fatal) {
+                            if (!this.manifestReady) updateStatus(this.statusSpan, "Загрузка...", "buffering");
+                            return;
+                        }
+
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            if (!this.manifestReady || data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR || data.details === Hls.ErrorDetails.MANIFEST_LOAD_TIMEOUT) {
+                                this.scheduleRetry("Сеть");
+                            } else {
+                                updateStatus(this.statusSpan, "Сеть...", "error");
+                                releaseStartSlot(this);
+                                this.clearRetryTimer();
+                                this.retryTimer = setTimeout(() => {
+                                    this.retryTimer = null;
+                                    if (this.hls === hls && this.shouldBeActive) {
+                                        hls.startLoad();
+                                    }
+                                }, 3000 + Math.random() * 1500);
+                            }
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            const now = Date.now();
+                            this.mediaErrorTimes = this.mediaErrorTimes.filter(t => now - t < 15000);
+                            this.mediaErrorTimes.push(now);
+                            if (this.mediaErrorTimes.length >= 3) {
+                                this.scheduleRetry("Медиа");
+                            } else {
+                                updateStatus(this.statusSpan, "Восстановление...", "buffering");
+                                hls.recoverMediaError();
+                            }
+                        } else {
+                            this.scheduleRetry("Ошибка");
+                        }
+                    });
+
+                    hls.loadSource(this.streamUrl);
+                    hls.attachMedia(this.video);
+                } else if (this.video.canPlayType('application/vnd.apple.mpegurl')) {
+                    const onLoaded = () => {
+                        this.manifestReady = true;
+                        this.safePlay();
+                    };
+                    const onError = () => {
+                        this.scheduleRetry("Ошибка потока");
+                    };
+                    this.nativeHandlers = { onLoaded, onError };
+                    this.video.addEventListener('loadedmetadata', onLoaded);
+                    this.video.addEventListener('error', onError);
+                    this.video.src = this.streamUrl;
+                    this.video.load();
+                } else {
+                    updateStatus(this.statusSpan, "HLS не поддержан", "error");
+                    this.showSpinner(false);
+                    releaseStartSlot(this);
+                }
+            }
+        };
+
+        video.addEventListener('playing', () => {
+            if (!ctrl.shouldBeActive) return;
+            ctrl.state = 'playing';
+            ctrl.retryCount = 0;
+            ctrl.showSpinner(false);
+            updateStatus(ctrl.statusSpan, "● LIVE", "live");
+            releaseStartSlot(ctrl);
+        });
+
+        video.addEventListener('canplay', () => {
+            if (ctrl.shouldBeActive && ctrl.video.paused) {
+                ctrl.safePlay();
+            }
+        });
+
+        video.addEventListener('waiting', () => {
+            if (ctrl.shouldBeActive && ctrl.state === 'playing') {
+                ctrl.showSpinner(true);
+                updateStatus(ctrl.statusSpan, "Буфер...", "buffering");
+            }
+        });
+
+        return ctrl;
+    }
+
+    // ==================== ПОЛНОЭКРАННЫЙ РЕЖИМ ====================
+    function enterFullscreen(videoElement, title, originalWrapper) {
+        if (currentFullscreenData) exitFullscreen();
+        
+        const overlay = document.createElement('div');
+        overlay.className = 'fullscreen-overlay';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'fullscreen-video-wrapper';
+        
+        // Перемещаем видео
+        if (originalWrapper.parentNode) originalWrapper.removeChild(videoElement);
+        wrapper.appendChild(videoElement);
+        overlay.appendChild(wrapper);
+        
+        // Кнопка выхода
+        const exitBtn = document.createElement('button');
+        exitBtn.type = 'button';
+        exitBtn.className = 'fullscreen-exit-btn';
+        exitBtn.setAttribute('aria-label', 'Закрыть');
+        exitBtn.title = 'Закрыть (Esc)';
+        exitBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+        exitBtn.onclick = () => exitFullscreen();
+        overlay.appendChild(exitBtn);
+        
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'fullscreen-title';
+        titleDiv.innerText = title;
+        overlay.appendChild(titleDiv);
+        
+        // Нижняя статус-панель: Live (из карточки) + текущий уровень зума
+        const statusBar = document.createElement('div');
+        statusBar.className = 'fullscreen-statusbar';
+        const statusSpan = originalWrapper.querySelector('.video-status');
+        if (statusSpan && statusSpan.parentNode === originalWrapper) {
+            originalWrapper.removeChild(statusSpan);
+            statusBar.appendChild(statusSpan);
+        }
+        const zoomSpan = document.createElement('div');
+        zoomSpan.className = 'video-status video-zoom';
+        zoomSpan.innerText = 'Zoom x1';
+        statusBar.appendChild(zoomSpan);
+        overlay.appendChild(statusBar);
+        
+        document.body.appendChild(overlay);
+        document.body.style.overflow = 'hidden';
+        
+        currentFullscreenData = { overlay, originalWrapper, video: videoElement, wrapper, statusSpan };
+        syncAllCameras();
+        
+        // Сброс стилей видео для полноэкранного режима
+        videoElement.classList.add('fullscreen-video');
+        videoElement.style.position = 'relative';
+        videoElement.style.width = '100%';
+        videoElement.style.height = 'auto';
+        videoElement.style.maxHeight = '100%';
+        videoElement.style.objectFit = 'contain';
+        videoElement.style.transform = 'scale(1)';
+        videoElement.style.transformOrigin = 'center center';
+        
+        // Цель (куда едем) и отображаемое состояние (что нарисовано)
+        let scale = 1, translateX = 0, translateY = 0;
+        let curScale = 1, curTX = 0, curTY = 0;
+        let dragging = false;
+        let rafId = null;
+        
+        // Скорость догонки и шаг зума колесом
+        const SMOOTH = 0.32;       // 0.25 мягче, 0.5 резче
+        const ZOOM_STEP = 1.18;    // +18% за тик колеса
+        
+        function applyDisplayed() {
+            videoElement.style.transform =
+                `translate(${curTX}px, ${curTY}px) scale(${curScale})`;
+        }
+        
+        function updateZoomLabel() {
+            const r = Math.round(scale * 10) / 10;
+            zoomSpan.innerText = `Zoom x${r}`;
+        }
+        
+        function tick() {
+            const ds = scale - curScale;
+            const dx = translateX - curTX;
+            const dy = translateY - curTY;
+            if (Math.abs(ds) < 0.0005 && Math.abs(dx) < 0.3 && Math.abs(dy) < 0.3) {
+                curScale = scale; curTX = translateX; curTY = translateY;
+                applyDisplayed();
+                rafId = null;
+                return;
+            }
+            curScale += ds * SMOOTH;
+            curTX    += dx * SMOOTH;
+            curTY    += dy * SMOOTH;
+            applyDisplayed();
+            rafId = requestAnimationFrame(tick);
+        }
+        
+        function requestTick() {
+            if (rafId == null) rafId = requestAnimationFrame(tick);
+        }
+        
+        // Мгновенная синхронизация (для драга — без сглаживания)
+        function snap() {
+            curScale = scale; curTX = translateX; curTY = translateY;
+            applyDisplayed();
+            if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
+        }
+        
+        // Клампим ЦЕЛЬ — рендер плавно подтянется
+        function clamp() {
+            if (scale <= 1) {
+                scale = 1;
+                translateX = 0;
+                translateY = 0;
+                videoElement.dataset.zoomed = '';
+                updateZoomLabel();
+                requestTick();
+                return;
+            }
+            const baseW = videoElement.offsetWidth;
+            const baseH = videoElement.offsetHeight;
+            const wrapperRect = wrapper.getBoundingClientRect();
+            const maxX = Math.max(0, (baseW * scale - wrapperRect.width) / 2);
+            const maxY = Math.max(0, (baseH * scale - wrapperRect.height) / 2);
+            translateX = Math.min(Math.max(translateX, -maxX), maxX);
+            translateY = Math.min(Math.max(translateY, -maxY), maxY);
+            // Курсором рулит CSS через [data-zoomed="true"]:active —
+            // браузер мгновенно показывает `grabbing` в момент нажатия.
+            videoElement.dataset.zoomed = 'true';
+            updateZoomLabel();
+            requestTick();
+        }
+        
+        function reset() {
+            scale = 1; translateX = 0; translateY = 0;
+            videoElement.dataset.zoomed = '';
+            updateZoomLabel();
+            requestTick();
+        }
+        
+        // ЗУМ КОЛЕСОМ относительно курсора (zoom-to-cursor)
+        function onWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? (1 / ZOOM_STEP) : ZOOM_STEP;
+            let newScale = scale * delta;
+            newScale = Math.min(Math.max(newScale, 1), 10);
+            if (newScale === scale) return;
+            
+            const ratio = newScale / scale;
+            const wr = wrapper.getBoundingClientRect();
+            const mx = e.clientX - (wr.left + wr.width / 2);
+            const my = e.clientY - (wr.top  + wr.height / 2);
+            
+            // Формула гарантирует, что точка под курсором остаётся на месте
+            translateX = mx * (1 - ratio) + translateX * ratio;
+            translateY = my * (1 - ratio) + translateY * ratio;
+            scale = newScale;
+            clamp();
+        }
+        
+        // ПЕРЕТАСКИВАНИЕ МЫШЬЮ
+        let startX = 0, startY = 0;
+        let startTX = 0, startTY = 0;
+        let mouseDownActive = false;
+        let mouseDownX = 0, mouseDownY = 0;
+        const DRAG_THRESHOLD = 5; // px — порог различения клика и драга
+        
+        function onMouseDown(e) {
+            if (e.button !== 0) return; // только левая кнопка
+            if (scale <= 1) return;
+            // НЕ включаем драг сразу и НЕ зовём preventDefault —
+            // иначе ломается связка click → dblclick и срываются клики на возврат.
+            // Курсор `grabbing` ставит CSS через [data-zoomed="true"]:active —
+            // браузер обновит его мгновенно, без ожидания mousemove.
+            mouseDownActive = true;
+            mouseDownX = e.clientX;
+            mouseDownY = e.clientY;
+            startX = e.clientX;
+            startY = e.clientY;
+            startTX = translateX;
+            startTY = translateY;
+        }
+        
+        function onMouseMove(e) {
+            if (!mouseDownActive) return;
+            if (!dragging) {
+                const dx = e.clientX - mouseDownX;
+                const dy = e.clientY - mouseDownY;
+                if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+                dragging = true;
+            }
+            translateX = startTX + (e.clientX - startX);
+            translateY = startTY + (e.clientY - startY);
+            clamp();
+            snap(); // драг — 1:1 без догонки
+        }
+        
+        function onMouseUp(e) {
+            if (!mouseDownActive) return;
+            mouseDownActive = false;
+            dragging = false;
+        }
+        
+        // МОБИЛЬНЫЕ ЖЕСТЫ
+        let initialPinch = 0;
+        let isPan = false;
+        let lastX = 0, lastY = 0;
+        let touchStartTime = 0;
+        let touchStartX = 0, touchStartY = 0;
+        let touchMoved = false;
+        let lastTapTime = 0;
+        let lastTapX = 0, lastTapY = 0;
+        const TAP_MOVE_THRESHOLD = 10;  // px
+        const TAP_MAX_DURATION = 300;   // ms
+        const DBLTAP_MAX_DELAY = 320;   // ms
+        const DBLTAP_DIST = 35;         // px
+        
+        function onTouchStart(e) {
+            const touches = e.touches;
+            if (touches.length === 2) {
+                e.preventDefault();
+                const dx = touches[0].clientX - touches[1].clientX;
+                const dy = touches[0].clientY - touches[1].clientY;
+                initialPinch = Math.hypot(dx, dy);
+                isPan = false;
+                touchMoved = true; // двухпальцевый жест — не тап
+            } else if (touches.length === 1) {
+                touchStartTime = Date.now();
+                touchStartX = touches[0].clientX;
+                touchStartY = touches[0].clientY;
+                touchMoved = false;
+                if (scale > 1) {
+                    // только при зуме перехватываем тач, чтобы панорамировать
+                    e.preventDefault();
+                    isPan = true;
+                    lastX = touches[0].clientX;
+                    lastY = touches[0].clientY;
+                }
+                // При scale=1 НЕ зовём preventDefault, чтобы браузер мог
+                // нормально пропускать тапы — наш собственный детектор
+                // двойного тапа сработает по touchend.
+            }
+        }
+        
+        function onTouchMove(e) {
+            const touches = e.touches;
+            if (touches.length === 2 && initialPinch > 0) {
+                e.preventDefault();
+                const dx = touches[0].clientX - touches[1].clientX;
+                const dy = touches[0].clientY - touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+                let newScale = scale * (dist / initialPinch);
+                newScale = Math.min(Math.max(newScale, 1), 10);
+                if (newScale !== scale) {
+                    const ratio = newScale / scale;
+                    // Центр пинча на экране
+                    const pinchX = (touches[0].clientX + touches[1].clientX) / 2;
+                    const pinchY = (touches[0].clientY + touches[1].clientY) / 2;
+                    const wrapperRect = wrapper.getBoundingClientRect();
+                    const cx = wrapperRect.left + wrapperRect.width / 2;
+                    const cy = wrapperRect.top + wrapperRect.height / 2;
+                    const mx = pinchX - cx;
+                    const my = pinchY - cy;
+                    translateX = mx * (1 - ratio) + translateX * ratio;
+                    translateY = my * (1 - ratio) + translateY * ratio;
+                    scale = newScale;
+                    clamp();
+                }
+                // Обновляем базу для непрерывного пинча
+                initialPinch = dist;
+            } else if (touches.length === 1) {
+                const dx = touches[0].clientX - touchStartX;
+                const dy = touches[0].clientY - touchStartY;
+                if (Math.hypot(dx, dy) > TAP_MOVE_THRESHOLD) {
+                    touchMoved = true;
+                }
+                if (isPan && scale > 1) {
+                    e.preventDefault();
+                    const deltaX = touches[0].clientX - lastX;
+                    const deltaY = touches[0].clientY - lastY;
+                    translateX += deltaX;
+                    translateY += deltaY;
+                    clamp();
+                    snap(); // pan пальцем — 1:1 без догонки
+                    lastX = touches[0].clientX;
+                    lastY = touches[0].clientY;
+                }
+            }
+        }
+        
+        function onTouchEnd(e) {
+            if (e.touches.length < 2) initialPinch = 0;
+            if (e.touches.length > 0) return;
+            // Гасим синтезированный браузером click/dblclick от тача —
+            // иначе после нашего двойного тапа дополнительно сработает
+            // onDoubleClick и зум сразу вернётся обратно.
+            e.preventDefault();
+            isPan = false;
+            const now = Date.now();
+            const dt = now - touchStartTime;
+            // Считаем «тапом», только если палец почти не сдвинулся
+            // и контакт был коротким.
+            if (touchMoved || dt > TAP_MAX_DURATION) {
+                lastTapTime = 0;
+                return;
+            }
+            const tx = touchStartX, ty = touchStartY;
+            // Собственный детектор двойного тапа: работает и для zoom-in,
+            // и для возврата обратно — единое поведение с мышью (dblclick).
+            const isDblTap =
+                now - lastTapTime < DBLTAP_MAX_DELAY &&
+                Math.hypot(tx - lastTapX, ty - lastTapY) < DBLTAP_DIST;
+            if (!isDblTap) {
+                lastTapTime = now;
+                lastTapX = tx;
+                lastTapY = ty;
+                return;
+            }
+            lastTapTime = 0;
+            if (scale > 1) {
+                reset();
+            } else {
+                const wr = wrapper.getBoundingClientRect();
+                const mx = tx - (wr.left + wr.width / 2);
+                const my = ty - (wr.top + wr.height / 2);
+                scale = DBL_ZOOM;
+                translateX = mx * (1 - DBL_ZOOM);
+                translateY = my * (1 - DBL_ZOOM);
+                clamp();
+            }
+        }
+        
+        const DBL_ZOOM = 5; // «подлёт» по двойному клику
+        
+        function onDoubleClick(e) {
+            e.preventDefault();
+            if (scale > 1) {
+                reset();
+                return;
+            }
+            // zoom-to-cursor от scale=1 к scale=DBL_ZOOM
+            const wr = wrapper.getBoundingClientRect();
+            const mx = e.clientX - (wr.left + wr.width / 2);
+            const my = e.clientY - (wr.top  + wr.height / 2);
+            scale = DBL_ZOOM;
+            translateX = mx * (1 - DBL_ZOOM);
+            translateY = my * (1 - DBL_ZOOM);
+            clamp();
+        }
+        
+        videoElement.addEventListener('wheel', onWheel, { passive: false });
+        videoElement.addEventListener('mousedown', onMouseDown);
+        videoElement.addEventListener('dblclick', onDoubleClick);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        videoElement.addEventListener('touchstart', onTouchStart, { passive: false });
+        videoElement.addEventListener('touchmove', onTouchMove, { passive: false });
+        videoElement.addEventListener('touchend', onTouchEnd, { passive: false });
+        
+        function onResize() {
+            if (currentFullscreenData?.video === videoElement) {
+                clamp();
+            }
+        }
+        window.addEventListener('resize', onResize);
+        
+        function onKeyDown(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                exitFullscreen();
+            }
+        }
+        window.addEventListener('keydown', onKeyDown);
+        
+        function cancelAnim() {
+            if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
+        }
+        
+        videoElement._fsHandlers = { onWheel, onMouseDown, onMouseMove, onMouseUp, onDoubleClick, onTouchStart, onTouchMove, onTouchEnd, onResize, onKeyDown, cancelAnim };
+    }
+    
+    function exitFullscreen() {
+        if (!currentFullscreenData) return;
+        const { overlay, originalWrapper, video, statusSpan } = currentFullscreenData;
+        if (statusSpan) {
+            if (statusSpan.parentNode) statusSpan.parentNode.removeChild(statusSpan);
+            originalWrapper.appendChild(statusSpan);
+        }
+        if (video._fsHandlers) {
+            video._fsHandlers.cancelAnim();
+            video.removeEventListener('wheel', video._fsHandlers.onWheel);
+            video.removeEventListener('mousedown', video._fsHandlers.onMouseDown);
+            video.removeEventListener('dblclick', video._fsHandlers.onDoubleClick);
+            window.removeEventListener('mousemove', video._fsHandlers.onMouseMove);
+            window.removeEventListener('mouseup', video._fsHandlers.onMouseUp);
+            video.removeEventListener('touchstart', video._fsHandlers.onTouchStart);
+            video.removeEventListener('touchmove', video._fsHandlers.onTouchMove);
+            video.removeEventListener('touchend', video._fsHandlers.onTouchEnd);
+            window.removeEventListener('resize', video._fsHandlers.onResize);
+            window.removeEventListener('keydown', video._fsHandlers.onKeyDown);
+            delete video._fsHandlers;
+        }
+        video.classList.remove('fullscreen-video');
+        video.style.position = 'absolute';
+        video.style.width = '100%';
+        video.style.height = '100%';
+        video.style.maxHeight = '';
+        video.style.objectFit = 'cover';
+        video.style.transform = '';
+        video.style.cursor = '';
+        delete video.dataset.zoomed;
+        originalWrapper.appendChild(video);
+        overlay.remove();
+        document.body.style.overflow = '';
+        currentFullscreenData = null;
+        syncAllCameras();
+    }
+
+    // ==================== СОЗДАНИЕ КАРТОЧКИ ====================
+    function createCameraCard(streamUrl, idx) {
+        const card = document.createElement('div');
+        card.className = 'camera-card';
+        card.dataset.idx = idx;
+        
+        const videoWrapper = document.createElement('div');
+        videoWrapper.className = 'video-wrapper';
+        
+        const video = document.createElement('video');
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('preload', 'none');
+        video.setAttribute('autoplay', 'true');
+        video.setAttribute('muted', 'true');
+        video.muted = true;
+        video.controls = false;
+        
+        const spinner = document.createElement('div');
+        spinner.className = 'loading-spinner';
+        
+        const statusSpan = document.createElement('div');
+        statusSpan.className = 'video-status';
+        statusSpan.innerText = "В очереди...";
+        
+        videoWrapper.appendChild(video);
+        videoWrapper.appendChild(spinner);
+        videoWrapper.appendChild(statusSpan);
+        
+        const camInfo = document.createElement('div');
+        camInfo.className = 'cam-info';
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'cam-title';
+        const camTitle = getCameraTitle(streamUrl);
+        titleSpan.innerText = camTitle;
+        
+        camInfo.appendChild(titleSpan);
+        card.appendChild(videoWrapper);
+        card.appendChild(camInfo);
+        
+        const ctrl = createCameraController(video, streamUrl, statusSpan, spinner);
+        card._cameraCtrl = ctrl;
+        cameraControllers.push(ctrl);
+        
+        const onCardClick = (e) => {
+            e.stopPropagation();
+            enterFullscreen(video, camTitle, videoWrapper);
+        };
+        card.addEventListener('click', onCardClick);
+        
+        return card;
+    }
+    
+    function renderGrid() {
+        const grid = document.getElementById('cameraGrid');
+        if (!grid) return;
+        if (cardObserver) cardObserver.disconnect();
+        for (const ctrl of cameraControllers) ctrl.destroyStream();
+        cameraControllers.length = 0;
+        activeStarts.clear();
+        pendingQueue.length = 0;
+
+        grid.innerHTML = '';
+        STREAMS.forEach((url, i) => {
+            const card = createCameraCard(url, i);
+            grid.appendChild(card);
+            if (cardObserver) cardObserver.observe(card);
+        });
+        if (!cardObserver) syncAllCameras();
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        renderGrid();
+    });
+</script>
+</body>
+</html>
