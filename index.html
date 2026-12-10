@@ -522,10 +522,23 @@
     const MAX_CONCURRENT_STARTS = 3;
     const START_SLOT_TIMEOUT_MS = 6000;
     const OFFSCREEN_PAUSE_DELAY_MS = 4000;
+    const SCROLL_SETTLE_MS = 120;
 
     const cameraControllers = [];
     const activeStarts = new Set();
     const pendingQueue = [];
+    let isScrolling = false;
+    let scrollSettleTimer = null;
+
+    window.addEventListener('scroll', () => {
+        isScrolling = true;
+        if (scrollSettleTimer) clearTimeout(scrollSettleTimer);
+        scrollSettleTimer = setTimeout(() => {
+            isScrolling = false;
+            scrollSettleTimer = null;
+            pumpStartQueue();
+        }, SCROLL_SETTLE_MS);
+    }, { passive: true });
 
     function updateStatus(statusSpan, text, type = 'buffering') {
         if (!statusSpan) return;
@@ -557,7 +570,24 @@
         pumpStartQueue();
     }
 
+    function getStartPriority(ctrl) {
+        if (currentFullscreenData?.video === ctrl.video) return -1;
+        const el = ctrl.card || ctrl.video;
+        if (!el) return 1e9;
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const inViewport = rect.bottom > 0 && rect.top < vh;
+        const viewportCenter = vh / 2;
+        const cardCenter = (rect.top + rect.bottom) / 2;
+        const distFromCenter = Math.abs(cardCenter - viewportCenter);
+        return inViewport ? distFromCenter : 100000 + distFromCenter;
+    }
+
     function pumpStartQueue() {
+        if (isScrolling && !currentFullscreenData) return;
+        if (pendingQueue.length > 1) {
+            pendingQueue.sort((a, b) => getStartPriority(a) - getStartPriority(b));
+        }
         while (activeStarts.size < MAX_CONCURRENT_STARTS && pendingQueue.length > 0) {
             const ctrl = pendingQueue.shift();
             if (!ctrl.shouldBeActive) {
@@ -673,10 +703,12 @@
                     updateStatus(this.statusSpan, "Пауза", "buffering");
                 };
 
-                if (immediate) {
+                // Если поток ещё даже не начал играть (только подключался/переподключался),
+                // сразу освобождаем сеть и слот под камеры, которые сейчас на экране.
+                if (immediate || this.state !== 'playing') {
                     this.clearOffscreenTimer();
                     stopNow();
-                } else if (!this.offscreenTimer && this.state !== 'idle') {
+                } else if (!this.offscreenTimer) {
                     this.offscreenTimer = setTimeout(stopNow, OFFSCREEN_PAUSE_DELAY_MS);
                 }
             },
@@ -1350,6 +1382,7 @@
         card.appendChild(camInfo);
         
         const ctrl = createCameraController(video, streamUrl, statusSpan, spinner);
+        ctrl.card = card;
         card._cameraCtrl = ctrl;
         cameraControllers.push(ctrl);
         
