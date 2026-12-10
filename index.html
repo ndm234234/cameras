@@ -356,21 +356,23 @@
             .fullscreen-exit-btn {
                 top: max(16px, calc(env(safe-area-inset-top) + 8px));
                 right: max(16px, calc(env(safe-area-inset-right) + 8px));
-                width: 48px;
-                height: 48px;
-                background: rgba(15, 23, 42, 0.72);
-                border-color: rgba(255, 255, 255, 0.24);
+                width: 60px;
+                height: 60px;
+                background: rgba(15, 23, 42, 0.8);
+                border: 1.5px solid rgba(255, 255, 255, 0.32);
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
             }
 
                 .fullscreen-exit-btn svg {
-                    width: 22px;
-                    height: 22px;
+                    width: 30px;
+                    height: 30px;
+                    stroke-width: 2.5;
                 }
 
             .fullscreen-title {
                 top: max(16px, calc(env(safe-area-inset-top) + 8px));
                 left: max(16px, calc(env(safe-area-inset-left) + 8px));
-                max-width: calc(100vw - 96px);
+                max-width: calc(100vw - 116px);
                 font-size: 0.85rem;
                 padding: 8px 14px;
             }
@@ -753,6 +755,7 @@
 
     // ==================== ПОЛНОЭКРАННЫЙ РЕЖИМ ====================
     function enterFullscreen(videoElement, title, originalWrapper) {
+        const hadHistoryState = Boolean(currentFullscreenData?.hasHistoryState);
         if (currentFullscreenData) finalizeExitFullscreen();
         
         const overlay = document.createElement('div');
@@ -805,7 +808,17 @@
             });
         });
         
-        currentFullscreenData = { overlay, originalWrapper, video: videoElement, wrapper, statusSpan };
+        let hasHistoryState = hadHistoryState;
+        if (!hasHistoryState) {
+            try {
+                history.pushState({ fullscreenCamera: true }, '', window.location.href);
+                hasHistoryState = true;
+            } catch (err) {
+                hasHistoryState = false;
+            }
+        }
+
+        currentFullscreenData = { overlay, originalWrapper, video: videoElement, wrapper, statusSpan, hasHistoryState };
         syncAllCameras();
         
         // Сброс стилей видео для полноэкранного режима
@@ -1132,11 +1145,19 @@
         }
         window.addEventListener('keydown', onKeyDown);
         
+        function onPopState() {
+            if (currentFullscreenData && !currentFullscreenData.exiting) {
+                currentFullscreenData.hasHistoryState = false;
+                exitFullscreen(true);
+            }
+        }
+        window.addEventListener('popstate', onPopState);
+        
         function cancelAnim() {
             if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
         }
         
-        videoElement._fsHandlers = { onWheel, onMouseDown, onMouseMove, onMouseUp, onDoubleClick, onTouchStart, onTouchMove, onTouchEnd, onResize, onKeyDown, cancelAnim };
+        videoElement._fsHandlers = { onWheel, onMouseDown, onMouseMove, onMouseUp, onDoubleClick, onTouchStart, onTouchMove, onTouchEnd, onResize, onKeyDown, onPopState, cancelAnim };
     }
     
     function finalizeExitFullscreen() {
@@ -1159,6 +1180,7 @@
             video.removeEventListener('touchend', video._fsHandlers.onTouchEnd);
             window.removeEventListener('resize', video._fsHandlers.onResize);
             window.removeEventListener('keydown', video._fsHandlers.onKeyDown);
+            window.removeEventListener('popstate', video._fsHandlers.onPopState);
             delete video._fsHandlers;
         }
         video.classList.remove('fullscreen-video');
@@ -1177,9 +1199,15 @@
         syncAllCameras();
     }
 
-    function exitFullscreen() {
+    function exitFullscreen(fromPopstate = false) {
         if (!currentFullscreenData || currentFullscreenData.exiting) return;
         currentFullscreenData.exiting = true;
+        if (!fromPopstate && currentFullscreenData.hasHistoryState) {
+            currentFullscreenData.hasHistoryState = false;
+            try {
+                history.back();
+            } catch (err) {}
+        }
         currentFullscreenData.overlay.classList.remove('is-open');
         currentFullscreenData.exitTimer = setTimeout(finalizeExitFullscreen, 200);
     }
