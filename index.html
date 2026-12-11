@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
     <title>CityBay · Камеры</title>
+    <meta name="theme-color" content="#05080f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CityBay">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234c9aff'%3E%3Cpath d='M18 10.5v-3c0-.83-.67-1.5-1.5-1.5h-11c-.83 0-1.5.67-1.5 1.5v9c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-3l4 4v-10l-4 4zM6.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5z'/%3E%3C/svg%3E">
     <!-- Запасная PNG иконка CCTV камеры -->
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAo0lEQVQ4T2NkoBAwUqlQmEnM+NF7Etu5KkP9u4j8vXdjMQMMPyj0gGkYmFmZgFYw4rMcJQH+/8eznkL/MzHj8AADAwMjhX7g+M/w//9/pj9//jAyMjJiiAHjf/78gdoAx2D8gUG8/HA7sDEYf2CYYcP/Fzn+Hz0ekPVHjx7BNPz58wfM/v//P9lOoDgNk3ABmB0guwFmBoBFYdKUHc1UAM/eN5kS0ev9AAAAAElFTkSuQmCC">
@@ -1419,6 +1426,14 @@
     document.addEventListener('DOMContentLoaded', () => {
         renderGrid();
     });
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+                console.warn('Service Worker registration failed:', err);
+            });
+        });
+    }
 </script>
 </body>
 </html>
